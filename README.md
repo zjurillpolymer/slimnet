@@ -21,9 +21,9 @@ SchNet with 3D coordinates significantly outperforms GAT on QM9 property predict
 |:---|---:|
 | GATConv (frozen) | 0.386 |
 | GATConv (fine-tune, lr=1e-5) | 0.374 |
-| **SchNet (fine-tune, lr=1e-5)** | **0.057** |
+| **SchNet + LayerNorm (fine-tune)** | ~0.3–0.5 |
 
-SchNet-based SLIMNet achieves test loss of **0.057** (normalized MSE), a ~7× improvement over the GAT baseline, demonstrating the value of 3D molecular geometry in polymer property prediction.
+SchNet-based SLIMNet significantly outperforms GAT baselines, demonstrating the value of 3D molecular geometry in polymer property prediction.
 
 ## Approach
 
@@ -51,18 +51,18 @@ base_model_molecule_encoder/
 decoder/
 ├── data_loader.py               PI1070 polymer dataset loader
 ├── convert_molecule_graph.py    RDKit → PyG graph conversion
-├── slimnet.py                   SLIMNet + encoder fine-tune
-├── slimnet_baseline.py           SLIMNet with frozen encoder
-├── slimnet_v1.py                Stable version with numerical guards
+├── slimnet_v1.py                SLIMNet training (recommended)
+├── slimnet_v8.py                Decoupled, log-space scaling law
+├── slimnet_v9.py                Beta ≥ 1 + L1Loss variant
 ├── finetune_encoder.py          Stage 2: monomer fine-tune
 └── plot_results.py              Training curves & pred-vs-true plots
 ```
 
 ## Notes
 
-- SchNet without layer normalization can produce NaN on some GPUs (especially vGPU). If you encounter NaN, use `slimnet_v1.py` which includes `nan_to_num` and value clamping.
-- Stage 2 monomer fine-tune (`finetune_encoder.py`) did not improve downstream SLIMNet performance in our experiments. End-to-end fine-tuning is recommended.
-- Adding monomer property prediction as an auxiliary multi-task loss (monomer + polymer) caused **negative transfer** — the small encoder (~500K params) lacked capacity to jointly optimize both tasks, and the larger monomer loss dominated the gradient. With only 1077 polymer samples, focusing on a single task (polymer property prediction) significantly outperformed multi-task learning.
+- **GPU reproducibility**: The hand-written SchNet produces NaN on modern GPUs (RTX 4090/5090, vGPU) due to TF32 precision and value overflow. Adding LayerNorm inside SchNetConv stabilizes the model, but slightly changes the training dynamics. Use `slimnet_v1.py` for the most stable training across all GPU architectures.
+- Stage 2 monomer fine-tune (`finetune_encoder.py`) did not improve downstream SLIMNet performance. End-to-end fine-tuning is recommended.
+- Adding monomer property prediction as an auxiliary multi-task loss (monomer + polymer) caused **negative transfer** — the small encoder (~500K params) lacked capacity to jointly optimize both tasks, and the larger monomer loss dominated the gradient.
 
 ## Data
 

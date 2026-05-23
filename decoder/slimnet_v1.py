@@ -42,7 +42,7 @@ trainloader = DataLoader(train_dataset, batch_size=1, shuffle=True)
 validloader = DataLoader(valid_dataset, batch_size=1, shuffle=False)
 testloader = DataLoader(test_dataset, batch_size=1, shuffle=False)
 
-y_full = dataset._data.y  # [1077, 3]
+y_full = dataset.targets  # PI1070 自己存的 targets
 y_mean = y_full[train_idx].mean(dim=0)
 y_std = y_full[train_idx].std(dim=0) + 1e-8
 print(f'y_mean: {y_mean}')
